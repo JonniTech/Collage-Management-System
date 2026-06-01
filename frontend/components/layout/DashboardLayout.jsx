@@ -25,17 +25,27 @@ import Link from "next/link";
 export function DashboardLayout({ children }) {
     const router = useRouter();
     const { user, isAuthenticated, isLoading, logout, fetchUser } = useAuthStore();
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+    const [isChecking, setIsChecking] = useState(true);
 
     useEffect(() => {
-        fetchUser();
-    }, [fetchUser]);
+        const initAuth = async () => {
+            if (isAuthenticated) {
+                setIsChecking(false); // Render immediately if we think we are logged in
+            }
+            await fetchUser();
+            setIsChecking(false); // Ensure we stop checking after fetch completes (for cold start)
+        };
+        initAuth();
+    }, [fetchUser, isAuthenticated]);
 
     useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
+        if (!isChecking && !isLoading && !isAuthenticated) {
             router.push("/login");
         }
-    }, [isLoading, isAuthenticated, router]);
+    }, [isChecking, isLoading, isAuthenticated, router]);
 
     const getInitials = (name) => {
         if (!name) return "U";
@@ -47,19 +57,19 @@ export function DashboardLayout({ children }) {
             .slice(0, 2);
     };
 
-    if (isLoading) {
+    if (isLoading || isChecking) {
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-                    <p className="text-muted-foreground">Loading...</p>
+                    <p className="text-muted-foreground">Verifying secure session...</p>
                 </div>
             </div>
         );
     }
 
     if (!isAuthenticated) {
-        return null;
+        return null; // Will redirect via useEffect
     }
 
     return (
@@ -148,18 +158,29 @@ export function DashboardLayout({ children }) {
                 </div>
             </header>
 
+
+
             {/* Sidebar */}
-            <Sidebar />
+            <Sidebar collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
             {/* Main Content */}
             <motion.main
                 initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className="pt-16 lg:pl-64 min-h-screen"
+                animate={{
+                    opacity: 1,
+                    y: 0,
+                    paddingLeft: sidebarCollapsed ? "72px" : "256px"
+                }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="pt-16 min-h-screen hidden lg:block"
             >
                 <div className="p-6">{children}</div>
             </motion.main>
+
+            {/* Mobile Main Content (Simple padding) */}
+            <div className="pt-16 lg:hidden min-h-screen">
+                <div className="p-6">{children}</div>
+            </div>
         </div>
     );
 }

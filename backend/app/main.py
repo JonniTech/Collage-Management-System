@@ -7,7 +7,7 @@ from app.configs.config import settings
 from app.api.v1 import (
     auth, users, courses, attendance, announcements, 
     grades, schedules, resources, messages, websocket,
-    reports
+    reports, departments
 )
 from app.database.tortoise import TORTOISE_ORM
 
@@ -19,10 +19,16 @@ async def lifespan(app: FastAPI):
     
     # Start Redis PubSub Listener
     from app.realtime.pubsub import redis_pubsub_listener
-    asyncio.create_task(redis_pubsub_listener())
+    pubsub_task = asyncio.create_task(redis_pubsub_listener())
     
     yield
-    # Shutdown logic (if any) could go here
+    
+    # Shutdown logic
+    pubsub_task.cancel()
+    try:
+        await pubsub_task
+    except asyncio.CancelledError:
+        pass
 
 def create_app() -> FastAPI:
     app = FastAPI(
@@ -52,7 +58,8 @@ def create_app() -> FastAPI:
     app.include_router(resources.router, prefix=f"{settings.API_V1_STR}/resources", tags=["resources"])
     app.include_router(messages.router, prefix=f"{settings.API_V1_STR}/messages", tags=["messages"])
     app.include_router(reports.router, prefix=f"{settings.API_V1_STR}/reports", tags=["reports"])
-    app.include_router(websocket.router, tags=["websocket"])
+    app.include_router(departments.router, prefix=f"{settings.API_V1_STR}/departments", tags=["departments"])
+    app.include_router(websocket.router, prefix=settings.API_V1_STR, tags=["websocket"])
 
     # Register Tortoise ORM
     register_tortoise(

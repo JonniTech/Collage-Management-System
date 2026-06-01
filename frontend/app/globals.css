@@ -7,6 +7,7 @@ html {
 
 :root {
   --primary: #06D6A0;
+  --primary-rgb: 6, 214, 160;
   --primary-foreground: #0a0a0a;
   --primary-light: #4ae8c1;
   --primary-dark: #05a77d;
@@ -186,4 +187,33 @@ body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes glass-shine {
+  from {
+    top: -150%;
+    left: -150%;
+  }
+  to {
+    top: 150%;
+    left: 150%;
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s ease-in-out infinite;
+}
+
+.animate-glass-shine {
+  animation: glass-shine 1.5s ease-in-out;
 }

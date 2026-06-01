@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import api from "@/lib/api";
 import { useAuthStore } from "@/lib/auth";
 
 // React Icons
@@ -17,73 +19,8 @@ import {
     FiClock,
     FiGlobe,
     FiBookOpen,
-    FiFilter,
 } from "react-icons/fi";
 import { HiOutlineSpeakerphone } from "react-icons/hi";
-
-// Mock announcements
-const announcements = [
-    {
-        id: 1,
-        title: "Mid-term Examination Schedule Released",
-        content: "The mid-term examination schedule for all departments has been released. Please check your student portal for detailed timings and venues. Examinations will begin from January 20th, 2025.",
-        author: { name: "Admin Office", role: "admin" },
-        date: "2025-01-10",
-        time: "10:30 AM",
-        isGlobal: true,
-        isNew: true,
-        course: null,
-        priority: "high",
-    },
-    {
-        id: 2,
-        title: "Library Extended Hours During Exam Period",
-        content: "The central library will remain open until 11:00 PM during the examination period (January 15-30). Students are encouraged to utilize this facility for their exam preparations.",
-        author: { name: "Library Department", role: "admin" },
-        date: "2025-01-08",
-        time: "2:00 PM",
-        isGlobal: true,
-        isNew: true,
-        course: null,
-        priority: "medium",
-    },
-    {
-        id: 3,
-        title: "CS101: Assignment 3 Deadline Extended",
-        content: "Due to popular request, the deadline for Assignment 3 has been extended to January 15th. Please ensure timely submission through the course portal.",
-        author: { name: "Dr. Sarah Smith", role: "teacher" },
-        date: "2025-01-07",
-        time: "4:15 PM",
-        isGlobal: false,
-        isNew: false,
-        course: "CS101",
-        priority: "low",
-    },
-    {
-        id: 4,
-        title: "Campus Sports Day Registration",
-        content: "Registration for the annual Sports Day is now open! Interested students can register through the student portal. Events include track and field, swimming, basketball, and more.",
-        author: { name: "Sports Committee", role: "admin" },
-        date: "2025-01-05",
-        time: "9:00 AM",
-        isGlobal: true,
-        isNew: false,
-        course: null,
-        priority: "medium",
-    },
-    {
-        id: 5,
-        title: "MTH201: Extra Tutorial Session",
-        content: "An additional tutorial session will be held on Saturday, January 12th at 10:00 AM in Room 205. Topics covered will include integration by parts and partial fractions.",
-        author: { name: "Prof. Michael Johnson", role: "teacher" },
-        date: "2025-01-04",
-        time: "11:30 AM",
-        isGlobal: false,
-        isNew: false,
-        course: "MTH201",
-        priority: "medium",
-    },
-];
 
 const fadeInUp = {
     hidden: { opacity: 0, y: 20 },
@@ -98,163 +35,165 @@ const staggerContainer = {
 export default function AnnouncementsPage() {
     const { user } = useAuthStore();
     const [searchQuery, setSearchQuery] = useState("");
-    const [filter, setFilter] = useState("all"); // all, global, course
+    const [filter, setFilter] = useState("all");
+    const [announcements, setAnnouncements] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const filteredAnnouncements = announcements.filter((item) => {
-        const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.content.toLowerCase().includes(searchQuery.toLowerCase());
-
-        if (filter === "global") return matchesSearch && item.isGlobal;
-        if (filter === "course") return matchesSearch && !item.isGlobal;
-        return matchesSearch;
-    });
-
-    const getPriorityColor = (priority) => {
-        switch (priority) {
-            case "high": return "bg-red-500";
-            case "medium": return "bg-yellow-500";
-            default: return "bg-green-500";
+    const fetchAnnouncements = async () => {
+        try {
+            setLoading(true);
+            const response = await api.get("/announcements/");
+            setAnnouncements(response.data);
+        } catch (error) {
+            console.error("Failed to fetch announcements", error);
+        } finally {
+            setLoading(false);
         }
     };
 
-    const formatDate = (dateStr) => {
-        const date = new Date(dateStr);
-        const now = new Date();
-        const diff = now.getTime() - date.getTime();
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    useEffect(() => {
+        fetchAnnouncements();
+    }, []);
 
-        if (days === 0) return "Today";
-        if (days === 1) return "Yesterday";
-        if (days < 7) return `${days} days ago`;
-        return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    };
+    const filteredAnnouncements = announcements.filter((item) => {
+        const matchesSearch = item.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.content?.toLowerCase().includes(searchQuery.toLowerCase());
+
+        if (filter === "global") return matchesSearch && !item.course_id;
+        if (filter === "course") return matchesSearch && item.course_id;
+        return matchesSearch;
+    });
 
     return (
         <motion.div
             initial="hidden"
             animate="visible"
             variants={staggerContainer}
-            className="space-y-6"
+            className="space-y-8"
         >
             {/* Header */}
-            <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-                        <HiOutlineSpeakerphone className="h-7 w-7 text-primary" />
+                    <h1 className="text-3xl font-bold tracking-tight">
                         Announcements
                     </h1>
-                    <p className="text-muted-foreground mt-1">
-                        Stay updated with the latest news and notices
+                    <p className="text-muted-foreground mt-2">
+                        Broadcast and manage institutional updates
                     </p>
                 </div>
                 {(user?.role === "admin" || user?.role === "teacher") && (
-                    <Button className="gap-2">
-                        <FiPlus className="h-4 w-4" />
+                    <Button className="gap-2" size="lg">
+                        <FiPlus className="h-5 w-5" />
                         New Announcement
                     </Button>
                 )}
             </motion.div>
 
-            {/* Search and Filter */}
-            <motion.div variants={fadeInUp} className="flex flex-col sm:flex-row gap-4">
-                <div className="relative flex-1">
-                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            {/* Search and Filters */}
+            <motion.div variants={fadeInUp} className="flex flex-col lg:flex-row gap-4 items-center">
+                <div className="relative flex-1 w-full">
+                    <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                     <Input
                         placeholder="Search announcements..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10"
+                        className="pl-12 h-12 text-base"
                     />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex bg-muted/50 p-1 rounded-lg border w-full lg:w-auto overflow-x-auto">
                     <Button
-                        variant={filter === "all" ? "default" : "outline"}
-                        size="sm"
+                        variant={filter === "all" ? "default" : "ghost"}
+                        className="h-10 px-4 rounded-md"
                         onClick={() => setFilter("all")}
                     >
                         All
                     </Button>
                     <Button
-                        variant={filter === "global" ? "default" : "outline"}
-                        size="sm"
+                        variant={filter === "global" ? "default" : "ghost"}
+                        className="h-10 px-4 rounded-md gap-2"
                         onClick={() => setFilter("global")}
-                        className="gap-1"
                     >
-                        <FiGlobe className="h-3 w-3" />
-                        Global
+                        <FiGlobe className="h-4 w-4" /> Global
                     </Button>
                     <Button
-                        variant={filter === "course" ? "default" : "outline"}
-                        size="sm"
+                        variant={filter === "course" ? "default" : "ghost"}
+                        className="h-10 px-4 rounded-md gap-2"
                         onClick={() => setFilter("course")}
-                        className="gap-1"
                     >
-                        <FiBookOpen className="h-3 w-3" />
-                        Course
+                        <FiBookOpen className="h-4 w-4" /> Courses
                     </Button>
                 </div>
             </motion.div>
 
-            {/* Announcements List */}
-            <motion.div variants={fadeInUp} className="space-y-4">
-                {filteredAnnouncements.map((announcement) => (
-                    <motion.div
-                        key={announcement.id}
-                        variants={fadeInUp}
-                        whileHover={{ x: 4 }}
-                    >
-                        <Card className={`hover:border-primary/30 transition-all ${announcement.isNew ? "border-l-4 border-l-primary" : ""}`}>
+            {/* Announcements Grid */}
+            <div className="grid gap-4">
+                {loading ? (
+                    [...Array(4)].map((_, i) => (
+                        <Card key={i} className="animate-pulse">
+                            <CardHeader>
+                                <div className="h-6 w-1/3 bg-muted rounded" />
+                                <div className="h-4 w-1/4 bg-muted rounded mt-2" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="h-16 w-full bg-muted rounded" />
+                            </CardContent>
+                        </Card>
+                    ))
+                ) : filteredAnnouncements.map((item, idx) => (
+                    <motion.div key={item.id} variants={fadeInUp}>
+                        <Card className={cn(
+                            "shadow-sm hover:shadow-md transition-shadow relative overflow-hidden",
+                            item.is_new && "border-primary/50"
+                        )}>
+                            {item.is_new && (
+                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-primary/20 to-transparent flex justify-end p-2">
+                                    <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                                </div>
+                            )}
                             <CardContent className="p-6">
-                                <div className="flex items-start gap-4">
-                                    {/* Priority Indicator */}
-                                    <div className={`w-2 h-2 rounded-full mt-2 ${getPriorityColor(announcement.priority)}`} />
-
-                                    <div className="flex-1 min-w-0">
-                                        {/* Header */}
-                                        <div className="flex items-start justify-between gap-4 mb-2">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="font-semibold text-lg">{announcement.title}</h3>
-                                                {announcement.isNew && (
-                                                    <Badge className="bg-primary text-primary-foreground">New</Badge>
-                                                )}
-                                                {announcement.course && (
-                                                    <Badge variant="outline">{announcement.course}</Badge>
-                                                )}
-                                                {announcement.isGlobal && (
-                                                    <Badge variant="secondary" className="gap-1">
-                                                        <FiGlobe className="h-3 w-3" />
-                                                        Global
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <span className="text-sm text-muted-foreground whitespace-nowrap">
-                                                {formatDate(announcement.date)}
+                                <div className="flex flex-col md:flex-row gap-6">
+                                    <div className="flex-1">
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <Badge variant={item.priority === 'high' ? 'destructive' : 'secondary'} className="capitalize">
+                                                {item.priority} Priority
+                                            </Badge>
+                                            <span className="text-sm text-muted-foreground flex items-center gap-1">
+                                                <FiClock className="h-3 w-3" />
+                                                {new Date(item.created_at).toLocaleDateString()}
                                             </span>
                                         </div>
-
-                                        {/* Content */}
-                                        <p className="text-muted-foreground mb-4">
-                                            {announcement.content}
+                                        <h3 className="text-lg font-bold mb-2">{item.title}</h3>
+                                        <p className="text-muted-foreground leading-relaxed">
+                                            {item.content}
                                         </p>
-
-                                        {/* Footer */}
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <Avatar className="h-6 w-6">
-                                                    <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
-                                                        {announcement.author.name.split(" ").map(n => n[0]).join("")}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <span className="text-sm font-medium">{announcement.author.name}</span>
-                                                <span className="text-sm text-muted-foreground flex items-center gap-1">
-                                                    <FiClock className="h-3 w-3" />
-                                                    {announcement.time}
-                                                </span>
-                                            </div>
-                                            <Button variant="ghost" size="sm">
-                                                Read More
-                                            </Button>
+                                        <div className="mt-4 flex items-center gap-2">
+                                            {item.course && (
+                                                <Badge variant="outline">
+                                                    {item.course.code}
+                                                </Badge>
+                                            )}
+                                            {!item.course_id && (
+                                                <Badge variant="outline" className="gap-1">
+                                                    <FiGlobe className="h-3 w-3" /> Global
+                                                </Badge>
+                                            )}
                                         </div>
+                                    </div>
+                                    <div className="md:w-48 md:border-l md:pl-6 flex flex-col justify-center items-start gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                                                    {item.author?.full_name?.split(" ").map(n => n[0]).join("") || "AD"}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="text-sm">
+                                                <p className="font-medium leading-none">{item.author?.full_name || "System"}</p>
+                                                <p className="text-xs text-muted-foreground mt-0.5">Author</p>
+                                            </div>
+                                        </div>
+                                        <Button variant="outline" size="sm" className="w-full">
+                                            Mark Read
+                                        </Button>
                                     </div>
                                 </div>
                             </CardContent>
@@ -262,16 +201,13 @@ export default function AnnouncementsPage() {
                     </motion.div>
                 ))}
 
-                {filteredAnnouncements.length === 0 && (
-                    <div className="text-center py-12">
-                        <FiBell className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                        <h3 className="text-lg font-medium">No announcements found</h3>
-                        <p className="text-muted-foreground">
-                            Try adjusting your search or filters
-                        </p>
+                {!loading && filteredAnnouncements.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                        <FiBell className="h-12 w-12 mb-4 opacity-20" />
+                        <p className="text-lg font-medium">No announcements found</p>
                     </div>
                 )}
-            </motion.div>
+            </div>
         </motion.div>
     );
 }

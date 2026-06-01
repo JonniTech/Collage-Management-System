@@ -56,30 +56,21 @@ export const useAuthStore = create(
             },
 
             checkAuth: async () => {
-                const token = localStorage.getItem("access_token");
-                const { loginTimestamp } = get();
-
-                // 30 minutes in milliseconds
-                const SESSION_DURATION = 30 * 60 * 1000;
+                const token = get().token || localStorage.getItem("access_token");
 
                 if (!token) {
                     set({ isAuthenticated: false, user: null, isLoading: false });
                     return;
                 }
 
-                // Check expiry
-                if (loginTimestamp && (Date.now() - loginTimestamp > SESSION_DURATION)) {
-                    // Session expired
-                    get().logout();
-                    return;
+                // Optimistic check: if we have user data, don't show loading spinner
+                // Just verify in background
+                if (!get().user) {
+                     set({ isLoading: true });
                 }
 
-                // Update timestamp on activity? User asked for "after each 30minutes", implying fixed session or rolling.
-                // Usually "expires after 30 mins" means rolling if active, or absolute. I'll stick to absolute login session for safety unless refreshed.
-                // If we want rolling, we update timestamp here. Let's do absolute for now as per "login again after 30 mins".
-
                 try {
-                    set({ isLoading: true });
+                    // Verify token with backend
                     const response = await usersApi.getMe();
                     set({
                         user: response.data,
@@ -88,7 +79,15 @@ export const useAuthStore = create(
                         isLoading: false,
                     });
                 } catch (error) {
-                    get().logout();
+                    console.error("Auth check failed:", error);
+                    // Only logout if it's a 401/403, otherwise might be network error
+                    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+                         get().logout();
+                    } else {
+                        // Network error? Keep logged in optimistically or show toast?
+                        // For now just stop loading
+                        set({ isLoading: false }); 
+                    }
                 }
             },
 

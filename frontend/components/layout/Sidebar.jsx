@@ -30,43 +30,43 @@ import { useAuthStore } from "@/lib/auth";
 
 const studentLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/courses", label: "My Courses", icon: BookOpen },
-    { href: "/dashboard/schedule", label: "Schedule", icon: Calendar },
-    { href: "/dashboard/attendance", label: "Attendance", icon: ClipboardCheck },
-    { href: "/dashboard/grades", label: "Grades", icon: GraduationCap },
-    { href: "/dashboard/announcements", label: "Announcements", icon: Megaphone, badge: 3 },
-    { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, badge: 5 },
-    { href: "/dashboard/resources", label: "Resources", icon: Building2 },
+    { href: "/courses", label: "My Courses", icon: BookOpen },
+    { href: "/schedule", label: "Schedule", icon: Calendar },
+    { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
+    { href: "/grades", label: "Grades", icon: GraduationCap },
+    { href: "/announcements", label: "Announcements", icon: Megaphone, badge: 3 },
+    { href: "/messages", label: "Messages", icon: MessageSquare, badge: 5 },
+    { href: "/resources", label: "Resources", icon: Building2 },
 ];
 
 const teacherLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/courses", label: "My Courses", icon: BookOpen },
-    { href: "/dashboard/schedule", label: "Schedule", icon: Calendar },
-    { href: "/dashboard/attendance", label: "Attendance", icon: ClipboardCheck },
-    { href: "/dashboard/grades", label: "Grades", icon: GraduationCap },
-    { href: "/dashboard/announcements", label: "Announcements", icon: Megaphone },
-    { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-    { href: "/dashboard/resources", label: "Resources", icon: Building2 },
+    { href: "/courses", label: "My Courses", icon: BookOpen },
+    { href: "/schedule", label: "Schedule", icon: Calendar },
+    { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
+    { href: "/grades", label: "Grades", icon: GraduationCap },
+    { href: "/announcements", label: "Announcements", icon: Megaphone },
+    { href: "/messages", label: "Messages", icon: MessageSquare },
+    { href: "/resources", label: "Resources", icon: Building2 },
 ];
 
 const adminLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/users", label: "Users", icon: Users },
-    { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
-    { href: "/dashboard/departments", label: "Departments", icon: Building2 },
-    { href: "/dashboard/schedule", label: "Schedules", icon: Calendar },
-    { href: "/dashboard/announcements", label: "Announcements", icon: Megaphone },
-    { href: "/dashboard/resources", label: "Resources", icon: Building2 },
-    { href: "/dashboard/reports", label: "Reports", icon: FileBarChart },
+    { href: "/users", label: "Users", icon: Users },
+    { href: "/courses", label: "Courses", icon: BookOpen },
+    { href: "/departments", label: "Departments", icon: Building2 },
+    { href: "/schedule", label: "Schedules", icon: Calendar },
+    { href: "/announcements", label: "Announcements", icon: Megaphone },
+    { href: "/resources", label: "Resources", icon: Building2 },
+    { href: "/reports", label: "Reports", icon: FileBarChart },
 ];
 
 const parentLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/grades", label: "Grades", icon: GraduationCap },
-    { href: "/dashboard/attendance", label: "Attendance", icon: ClipboardCheck },
-    { href: "/dashboard/announcements", label: "Announcements", icon: Megaphone },
-    { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
+    { href: "/grades", label: "Grades", icon: GraduationCap },
+    { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
+    { href: "/announcements", label: "Announcements", icon: Megaphone },
+    { href: "/messages", label: "Messages", icon: MessageSquare },
 ];
 
 const getLinksByRole = (role) => {
@@ -82,9 +82,9 @@ const getLinksByRole = (role) => {
     }
 };
 
-export function Sidebar() {
+export function Sidebar({ collapsed, setCollapsed }) {
     const pathname = usePathname();
-    const [collapsed, setCollapsed] = useState(false);
+    // internal state removed, using props
     const { user } = useAuthStore();
     const links = getLinksByRole(user?.role);
 

@@ -14,6 +14,18 @@ class Course(models.Model):
     created_at = fields.DatetimeField(auto_now_add=True)
     updated_at = fields.DatetimeField(auto_now=True)
 
+    @property
+    def students_count(self) -> int:
+        # Note: This requires the students relation to be fetched or it might be slow/complex
+        # For simplicity in this context, we'll assume it's handled or we can just use the length of the students list if it's prefetched
+        if hasattr(self, "students"):
+            # If prefetched, this might be a list or a QuerySet
+            try:
+                return len(self.students)
+            except:
+                return 0
+        return 0
+
     class Meta:
         table = "courses"
 

@@ -26,7 +26,7 @@ async def get_academic_performance(
     """
     Returns average scores grouped by course.
     """
-    performance = await Grade.all().annotate(avg_score=fn.Avg("score")).group_by("course_id").values("course_id", "course__name", "avg_score")
+    performance = await Grade.all().annotate(avg_score=fn.Avg("score")).group_by("course__name").values("course__name", "avg_score")
     return performance
 
 @router.get("/campus-overview")
